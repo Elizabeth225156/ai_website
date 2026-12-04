@@ -1,0 +1,119 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cat Breed Identifier</title>
+
+    <style>
+        body {
+            background-color: #dce8d5;
+            font-family: Arial, sans-serif;
+            color: #333;
+            text-align: center;
+            padding: 40px 20px;
+        }
+
+        h1 {
+            font-size: 36px;
+        }
+
+        p {
+            font-size: 17px;
+            line-height: 1.6;
+            max-width: 600px;
+            margin: 15px auto;
+        }
+
+        #classifier {
+            margin-top: 35px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Cat Breed Identifier</h1>
+
+    <p>
+        This tool uses machine learning to predict the breed
+        of a cat from an uploaded image.
+    </p>
+
+    <h2>How to Use</h2>
+
+    <p>
+        Upload an image of a cat below. The model will analyze
+        the image and display its predicted breed.
+    </p>
+
+    <div id="classifier">
+        <p>Loading classifier...</p>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+
+    <script>
+        const MODEL_URL = "./my_model/";
+
+        async function init() {
+            const container = document.getElementById("classifier");
+
+            try {
+                const model = await tmImage.load(
+                    MODEL_URL + "model.json",
+                    MODEL_URL + "metadata.json"
+                );
+
+                container.innerHTML = `
+                    <h3>Upload a Cat Image</h3>
+                    <input type="file" id="upload" accept="image/*">
+                    <br><br>
+                    <img id="preview" style="max-width:300px; display:none;">
+                    <p id="result"></p>
+                `;
+
+                document.getElementById("upload").onchange = async function() {
+                    const file = this.files[0];
+                    if (!file) return;
+
+                    const image = document.getElementById("preview");
+                    const result = document.getElementById("result");
+
+                    image.src = URL.createObjectURL(file);
+                    image.style.display = "block";
+                    result.innerText = "Analyzing...";
+
+                    image.onload = async function() {
+                        try {
+                            const predictions = await model.predict(image);
+
+                            predictions.sort((a, b) =>
+                                b.probability - a.probability
+                            );
+
+                            result.innerHTML =
+                                "Predicted breed: <strong>" +
+                                predictions[0].className +
+                                "</strong><br>Confidence: " +
+                                (predictions[0].probability * 100).toFixed(2) + "%";
+                        } catch (error) {
+                            result.innerText = "Prediction failed. Check the console.";
+                            console.error(error);
+                        }
+                    };
+                };
+
+            } catch (error) {
+                container.innerText = "Model failed to load. Check your model folder.";
+                console.error(error);
+            }
+        }
+
+        init();
+    </script>
+
+</body>
+</html>
